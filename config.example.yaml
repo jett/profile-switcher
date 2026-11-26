@@ -1,0 +1,45 @@
+# profile-switcher config, shared by aws-sso-sync and awsp.
+# Copy to ~/.config/profile-switcher/config.yaml, or create it with `aws-sso-sync add-org`.
+
+# AWS shared config file. aws-sso-sync writes only between its marker lines;
+# awsp reads every profile in it.
+aws_config_file: ~/.aws/config
+
+# Ways to classify accounts. Each account gets at most one value per dimension.
+# Order matters: profiles are grouped by the first dimension, then the next, ...
+# Values are listed in display order; `classify` can add new ones ("+name").
+# Names: lowercase letters, digits, "_" ("name" is reserved).
+dimensions:
+  - name: env
+    values: [sandbox, dev, test, staging, prod]
+  - name: purpose
+    values: [data, network, workload, security, shared]
+
+orgs:
+  # One entry per client / IAM Identity Center portal.
+  acme:
+    sso_start_url: https://acme.awsapps.com/start
+    sso_region: us-west-2
+    # sso_session_name: acme        # default: the org name
+    # default_region: us-west-2         # `region` on generated profiles; default: sso_region
+    output: json
+    # Go template. Fields: .Org .AccountID .AccountName .RoleName .Email .Tags.<dimension>
+    # e.g. "{{.Tags.env}}-{{.AccountName}}-{{.RoleName}}". Result is sanitized to [A-Za-z0-9._-].
+    profile_name_template: "{{.AccountID}}_{{.RoleName}}"
+
+    # Optional: classify by account name (regexp). Earlier rules win; values
+    # under `accounts` always win over rules.
+    rules:
+      - account_name_match: "(?i)staging"
+        set: {env: staging}
+
+    # Account ID → name and one value per dimension. "-" means "deliberately
+    # none". Missing dimensions are "unclassified" and `classify` asks for them.
+    # Written by `aws-sso-sync classify`; safe to edit by hand.
+    accounts:
+      "111111111111": {name: "Core Prod Data", env: prod, purpose: data}
+      "222222222222": {name: "Core Dev Tools", env: dev, purpose: workload}
+
+  # another-client:
+  #   sso_start_url: https://another-client.awsapps.com/start
+  #   sso_region: us-east-1
