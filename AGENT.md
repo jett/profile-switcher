@@ -63,7 +63,7 @@ These were chosen on purpose. Don't undo them without asking.
 | `internal/config/edit.go` | Comment-preserving YAML edits through `yaml.Node` (`AddOrg`, `AddDimension`, `SetAccount`) |
 | `internal/awsconfig` | Lenient parser for the AWS config file, plus `ReplaceManaged` and `RemoveManaged` for the `# BEGIN/END aws-sso-sync: <org>` blocks |
 | `internal/sso/token.go` | OIDC device-code sign-in, refresh, and the AWS-CLI-compatible token cache. `TokenUsable` is an offline expiry check |
-| `internal/sso/inventory.go` | Calls `ListAccounts` and `ListAccountRoles` (8 at a time) and saves the per-org inventory to `os.UserCacheDir()/profile-switcher/` |
+| `internal/sso/inventory.go` | Calls `ListAccounts` and `ListAccountRoles` (8 at a time) and saves the per-org inventory to `$XDG_STATE_HOME/profile-switcher/` (default `~/.local/state`; not the cache dir, which cleanup tools empty). Falls back to reading the old `os.UserCacheDir()` location |
 | `internal/cli` | Flag parsing that allows flags after arguments; prompts written to stderr |
 | `config.example.yaml` | Example config. Org-specific values belong here and nowhere in code |
 

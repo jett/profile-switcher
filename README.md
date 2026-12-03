@@ -260,7 +260,11 @@ awsp list [filter...]          # print the table
   ones. Profiles whose SSO start URL matches an org are classified by the same
   rules as everything else.
 - Account names come from the last `aws-sso-sync` run, or from the `name`
-  saved by `classify`. `awsp` itself never calls AWS.
+  saved by `classify`. `awsp` itself never calls AWS. The run saves them in
+  `~/.local/state/profile-switcher/inventory-<org>.json` (or under
+  `$XDG_STATE_HOME`). Rules match account names, so if that file is missing,
+  most profiles show as `(unclassified)`: run `aws-sso-sync list --refresh` to
+  fetch it again.
 - After you pick, `awsp` warns if that org's SSO sign-in has expired, or if
   `AWS_ACCESS_KEY_ID` is set (it would take precedence over the profile).
 

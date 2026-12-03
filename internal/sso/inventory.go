@@ -126,7 +126,22 @@ func (c *Client) fetchRoles(ctx context.Context, token string) ([]Role, error) {
 	return roles, nil
 }
 
+// inventoryPath is $XDG_STATE_HOME/profile-switcher/inventory-<org>.json
+// (default ~/.local/state/...). It is state, not cache: awsp needs the account
+// names in it to classify profiles by rules, and macOS cleanup tools empty
+// ~/Library/Caches.
 func inventoryPath(org string) string {
+	base := os.Getenv("XDG_STATE_HOME")
+	if base == "" {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".local", "state")
+	}
+	return filepath.Join(base, "profile-switcher", "inventory-"+org+".json")
+}
+
+// legacyInventoryPath is where inventories were saved before they moved to
+// the state directory. It is only read.
+func legacyInventoryPath(org string) string {
 	dir, err := os.UserCacheDir()
 	if err != nil {
 		dir = os.TempDir()
@@ -136,15 +151,17 @@ func inventoryPath(org string) string {
 
 // LoadInventory returns the saved inventory for an org, or nil.
 func LoadInventory(org, startURL string) *Inventory {
-	data, err := os.ReadFile(inventoryPath(org))
-	if err != nil {
-		return nil
+	for _, p := range []string{inventoryPath(org), legacyInventoryPath(org)} {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var inv Inventory
+		if json.Unmarshal(data, &inv) == nil && inv.StartURL == startURL {
+			return &inv
+		}
 	}
-	var inv Inventory
-	if json.Unmarshal(data, &inv) != nil || inv.StartURL != startURL {
-		return nil
-	}
-	return &inv
+	return nil
 }
 
 // SaveInventory writes an org's inventory.
